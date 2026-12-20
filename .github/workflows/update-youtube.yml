@@ -1,0 +1,27 @@
+name: Update YouTube subscribers
+
+on:
+  schedule:
+    - cron: '0 3 1 * *'   # 1st of every month, 10:00 Bangkok time
+  workflow_dispatch:        # "Run workflow" button for a manual update
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch subscriber counts
+        env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+        run: python3 tools/update_youtube.py
+      - name: Rebuild, commit and push
+        run: |
+          if git diff --quiet src/site.html; then echo "No changes"; exit 0; fi
+          python3 tools/build.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Monthly YouTube subscriber update"
+          git push
